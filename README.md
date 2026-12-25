@@ -6,11 +6,12 @@ Free learning app for **Java**, **Minecraft plugins** and **websites**. For comp
 - Review of missed exercises, step-by-step hints, mistake explanations.
 - Export your own project as a ZIP.
 - Works offline. Add your own lesson repositories.
-- Optional server with accounts, sync and streaks.
+- Optional server with accounts, sync and streaks. The web version needs an account (unless login is switched off); the desktop app works without one.
+- Questions and bugs: [Issues](https://github.com/Mit-Zwei-T-Apps/Codefox/issues)
 
 ## Desktop app
 
-GitHub: **Actions → Desktop app → Run workflow**, then download the Windows `.exe`, Linux `.AppImage` or macOS `.dmg`.
+GitHub: **Actions → Desktop app → Run workflow**, then download the Windows installer (`Codefox-Setup`) or portable `.exe` (`Codefox-Portable`), Linux `.AppImage` or macOS `.dmg`.
 The macOS app is not signed: after the first blocked start, allow it in System Settings → Privacy & Security.
 Locally: `cd desktop && npm install && npm start`
 
@@ -40,5 +41,5 @@ Other people can publish their own repository with a `catalog.json` and add it i
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE): free to use, change and share for non-commercial purposes, with credit to **Matteo Mit Zwei T**. Selling or other commercial use is only allowed with written permission from Matteo Mit Zwei T (ask at https://github.com/Mit-Zwei-T-Apps).
+[PolyForm Noncommercial 1.0.0](LICENSE): free to use, change and share for non-commercial purposes, with credit to **Matteo Mit Zwei T**. Selling or other commercial use is only allowed with written permission from Matteo Mit Zwei T (ask by opening an issue: https://github.com/Mit-Zwei-T-Apps/Codefox/issues).
 Projects you export from the app are yours, without any restrictions.

@@ -6,7 +6,7 @@
     },
     "exported_at": "2026-12-25T18:00:00+01:00",
     "name": "Codefox",
-    "author": "codefox@example.com",
+    "author": "noreply@matteomitzweit.cloud",
     "description": "Codefox learning server: web app, lessons, optional accounts and streaks.",
     "features": null,
     "docker_images": {

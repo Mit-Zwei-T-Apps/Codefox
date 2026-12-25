@@ -1,7 +1,7 @@
 {
   "name": "codefox-desktop",
   "productName": "Codefox",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Codefox desktop app",
   "author": "Matteo Mit Zwei T",
   "license": "PolyForm-Noncommercial-1.0.0",
@@ -14,7 +14,9 @@
   "build": {
     "appId": "com.mitzweitapps.codefox",
     "files": ["main.js", "app/**"],
-    "win": { "target": "portable" },
+    "win": { "target": ["nsis", "portable"] },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "artifactName": "Codefox-Setup-${version}.${ext}" },
+    "portable": { "artifactName": "Codefox-Portable-${version}.${ext}" },
     "mac": { "target": "dmg", "category": "public.app-category.education", "identity": null },
     "linux": { "target": "AppImage", "category": "Education" }
   }

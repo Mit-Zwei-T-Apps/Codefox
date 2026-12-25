@@ -14,6 +14,9 @@
   let owner = load('owner', null);          // account the local progress belongs to
   let prefs = load('prefs', { weekly: false });
   let syncNote = '';
+  // In the browser the app is served by a Codefox server. The desktop app runs from a file.
+  const isWeb = location.protocol.startsWith('http');
+  let webInfo = null;                       // answer of /api/info in the browser
 
   const today = () => new Date().toLocaleDateString('sv-SE');
   const addDays = (date, n) => new Date(Date.parse(date + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
@@ -25,7 +28,14 @@
     el.append(...children.flat().filter(c => c !== null && c !== undefined && c !== false));
     return el;
   }
-  const show = (...nodes) => { view.replaceChildren(...nodes.flat().filter(Boolean)); header(); window.scrollTo(0, 0); };
+  const locked = () => isWeb && webInfo?.auth !== false && !account;
+  const show = (...nodes) => {
+    const notice = isWeb && webInfo?.auth === false ? h('p', { className: 'card muted' }, 'Accounts are switched off on this server. Your progress is only saved in this browser and is lost if you clear the website data.') : null;
+    view.replaceChildren(...[notice, ...nodes.flat()].filter(Boolean));
+    document.querySelector('nav').hidden = locked();
+    header();
+    window.scrollTo(0, 0);
+  };
 
   // Lesson text comes from third-party repos, so it is only ever inserted as text.
   function markdown(text) {
@@ -105,7 +115,7 @@
     const key = `${course.key}|${meta.id}`, date = today();
     days[date] = [...new Set([...(days[date] || []), key])];
     save('days', days);
-    sync().then(header);
+    sync().then(() => locked() ? start() : header());
     show(h('h1', {}, '🎉 Lesson complete'), h('p', {}, '+10 XP'),
       h('button', { className: 'primary', onclick: home }, 'Back to courses'));
   }
@@ -288,30 +298,13 @@
     let serverBox;
     if (account) {
       serverBox = [h('p', {}, `Logged in as ${account.name} on ${account.server}. ${syncNote}`),
-        h('div', { className: 'row' }, h('button', { onclick: async () => { await sync(); settings(); } }, 'Sync now'),
-          h('button', { onclick: () => { account = null; save('account', null); settings(); } }, 'Log out')),
+        h('div', { className: 'row' }, h('button', { onclick: async () => { await sync(); locked() ? start() : settings(); } }, 'Sync now'),
+          h('button', { onclick: logout }, 'Log out')),
         h('label', {}, h('input', { type: 'checkbox', checked: prefs.weekly, onchange: ev => { prefs.weekly = ev.target.checked; save('prefs', prefs); header(); } }), ' Weekly mode (3 days per week) instead of a daily streak')];
+    } else if (isWeb) {
+      serverBox = [h('p', { className: 'muted' }, 'Accounts are switched off on this server.')];
     } else {
-      const server = h('input', { type: 'url', placeholder: 'https://your-server:port', value: location.protocol.startsWith('http') ? location.origin : '' });
-      const name = h('input', { type: 'text', placeholder: 'User name', autocomplete: 'username' });
-      const password = h('input', { type: 'password', placeholder: 'Password (8+ characters)', autocomplete: 'current-password' });
-      const msg = h('p', { className: 'muted' }, 'Optional. A server saves your progress and enables streaks.');
-      const enter = async path => {
-        const base = server.value.trim().replace(/\/+$/, '');
-        try {
-          const info = await call(base, '/api/info');
-          if (!info.auth) return msg.textContent = 'Login is switched off on this server, so there are no accounts or streaks.';
-          const data = await call(base, path, { name: name.value, password: password.value });
-          const id = `${base}|${data.name}`;
-          // Progress of another account must not be copied into this one.
-          if (owner && owner !== id) { days = {}; review = {}; save('days', days); save('review', review); }
-          owner = id; save('owner', owner);
-          account = { server: base, name: data.name, token: data.token }; save('account', account);
-          await sync(); settings();
-        } catch (error) { msg.textContent = error.message === 'Failed to fetch' ? 'Server not reachable.' : error.message; }
-      };
-      serverBox = [msg, h('div', { className: 'row' }, server, name, password),
-        h('div', { className: 'row' }, h('button', { className: 'primary', onclick: () => enter('/api/login') }, 'Log in'), h('button', { onclick: () => enter('/api/register') }, 'Create account'))];
+      serverBox = loginForm(null, true, settings);
     }
 
     show(h('h1', {}, 'Settings'),
@@ -322,13 +315,69 @@
       h('div', { className: 'card' }, h('h2', {}, 'Badges'), h('p', {}, badges().join(' · ') || 'None yet.')));
   }
 
-  const routes = { home, review: reviewView, settings };
-  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => routes[b.dataset.go]()));
-  home();
-  (async () => {
-    for (const repo of repos) if (repo.enabled) await updateRepo(repo);
+  // ---------- accounts ----------
+  // fixedServer is set in the browser: there the account always belongs to the server that serves the page.
+  function loginForm(fixedServer, registration, done) {
+    const server = h('input', { type: 'url', placeholder: 'https://your-server:port' });
+    const name = h('input', { type: 'text', placeholder: 'User name', autocomplete: 'username' });
+    const password = h('input', { type: 'password', placeholder: 'Password (8+ characters)', autocomplete: 'current-password' });
+    const msg = h('p', { className: 'muted' }, fixedServer ? 'Your progress and streak are saved on this server.' : 'Optional. A server saves your progress and enables streaks.');
+    const enter = async path => {
+      const base = fixedServer || server.value.trim().replace(/\/+$/, '');
+      try {
+        const info = await call(base, '/api/info');
+        if (!info.auth) return msg.textContent = 'Login is switched off on this server, so there are no accounts or streaks.';
+        const data = await call(base, path, { name: name.value, password: password.value });
+        const id = `${base}|${data.name}`;
+        // Progress of another account must not be copied into this one.
+        if (owner && owner !== id) clearProgress();
+        owner = id; save('owner', owner);
+        account = { server: base, name: data.name, token: data.token }; save('account', account);
+        await sync(); done();
+      } catch (error) { msg.textContent = error.message === 'Failed to fetch' ? 'Server not reachable.' : error.message; }
+    };
+    password.addEventListener('keydown', ev => { if (ev.key === 'Enter') enter('/api/login'); });
+    return [msg, h('div', { className: 'row' }, fixedServer ? null : server, name, password),
+      h('div', { className: 'row' }, h('button', { className: 'primary', onclick: () => enter('/api/login') }, 'Log in'),
+        registration ? h('button', { onclick: () => enter('/api/register') }, 'Create account') : null)];
+  }
+
+  function clearProgress() {
+    days = {}; review = {}; values = {};
+    save('days', days); save('review', review); save('values', values);
+  }
+
+  async function logout() {
     await sync();
-    header();
+    // In a browser (maybe a shared computer) nothing stays behind, but only once it is safely on the server.
+    if (isWeb && syncNote === 'Synced') { clearProgress(); owner = null; save('owner', owner); }
+    account = null; save('account', null);
+    isWeb ? start() : settings();
+  }
+
+  function gate() {
+    show(h('h1', {}, 'Welcome to Codefox'), h('div', { className: 'card' },
+      webInfo ? loginForm(location.origin, webInfo.registration, home)
+        : [h('p', {}, 'The server is not reachable.'), h('button', { onclick: start }, 'Try again')]));
+  }
+
+  async function start() {
+    if (isWeb) {
+      try { webInfo = await call(location.origin, '/api/info'); } catch { webInfo = null; }
+      // A login for a different server does not count on this website.
+      if (account && account.server !== location.origin) { account = null; save('account', null); }
+    }
+    await sync();
+    locked() ? gate() : home();
+  }
+
+  const routes = { home, review: reviewView, settings };
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => locked() ? gate() : routes[b.dataset.go]()));
+  (async () => {
+    await start();
+    for (const repo of repos) if (repo.enabled) await updateRepo(repo);
+    // Show freshly downloaded courses if the learner is still on the course list.
+    if (!locked() && view.querySelector('h1')?.textContent === 'Courses') home();
   })();
-  window.addEventListener('online', () => sync().then(header));
+  window.addEventListener('online', () => sync().then(() => locked() ? gate() : header()));
 })();
