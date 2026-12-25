@@ -5,7 +5,8 @@
   "license": "MIT",
   "scripts": {
     "start": "node server/server.js",
-    "test": "node scripts/build-bundle.js && node --test test/test.js"
+    "test": "node --test test/test.js",
+    "bundle": "node scripts/build-bundle.js"
   },
   "engines": { "node": ">=20" }
 }

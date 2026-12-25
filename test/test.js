@@ -30,7 +30,6 @@ test('accounts and sync', async t => {
   assert.equal((await post('/api/sync', { days: {} }, 'nope')).status, 401);
   assert.equal((await fetch(base + '/data/users.json')).status, 404);
   assert.equal((await fetch(base + '/../server/server.js')).status, 404);
-  assert.equal((await (await fetch(base + '/lessons/catalog.json')).json()).courses.length, 3);
   assert.equal((await fetch(base + '/')).status, 200);
 });
 

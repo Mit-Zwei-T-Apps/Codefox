@@ -1,4 +1,4 @@
-// Codefox server: serves the web app and lessons, plus optional accounts and progress sync. No dependencies.
+// Codefox server: serves the web app, plus optional accounts and progress sync. No dependencies.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -101,10 +101,10 @@ function createServer(options = {}) {
     const route = req.url.split('?')[0];
     if (req.method === 'OPTIONS') return send(res, 204, '', 'text/plain');
     if (route.startsWith('/api/')) return api(req, res, route).catch(error => { console.error(error); send(res, 500, { error: 'Server error.' }); });
-    // Only two folders are public, everything else (such as data/) stays private.
-    const match = route.match(/^\/(?:(lessons)\/)?((?:[\w-]+\/)*[\w-]+\.\w+)?$/);
+    // Only the app folder is public, everything else (such as data/) stays private.
+    const match = route.match(/^\/((?:[\w-]+\/)*[\w-]+\.\w+)?$/);
     if (!match) return send(res, 404, 'Not found', 'text/plain');
-    const target = path.join(root, match[1] || 'app', match[2] || 'index.html');
+    const target = path.join(root, 'app', match[1] || 'index.html');
     fs.readFile(target, (error, content) => {
       const type = types[path.extname(target)];
       if (error || !type) return send(res, 404, 'Not found', 'text/plain');

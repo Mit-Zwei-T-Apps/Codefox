@@ -14,6 +14,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/checkout@v4
+        with:
+          repository: Mit-Zwei-T-Apps/Codefox-Lessons
+          path: official-lessons
+      - run: node scripts/build-bundle.js official-lessons
       - run: npm test
       - run: npm install
         working-directory: desktop

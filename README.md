@@ -31,16 +31,12 @@ User data is stored in `data/`. Back up this folder.
 
 The repository must be public.
 
-## Writing lessons
+## Lessons
 
-    lessons/catalog.json       courses and lessons
-    lessons/<course>/<id>.md   one file per lesson
+The official lessons live in [Codefox-Lessons](https://github.com/Mit-Zwei-T-Apps/Codefox-Lessons). The app downloads them from there.
+`app/bundle.js` is a copy for the first offline start. Release builds refresh it automatically; locally run `npm run bundle`.
 
-A lesson is Markdown with exercise blocks (` ```quiz `, ` ```fill `, ` ```order `, ` ```type `) containing JSON. See the existing files.
-After changing a lesson, raise its `version` in `catalog.json` and run `npm test`.
-`export` of a course can be `java`, `minecraft` or `web`.
-
-Other people can publish their own repository with a `catalog.json` (in `lessons/` or in the root) and add it in the app settings.
+Other people can publish their own repository with a `catalog.json` and add it in the app settings.
 
 ## License
 

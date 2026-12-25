@@ -1,10 +1,11 @@
 (function () {
-  const OFFICIAL = 'https://github.com/Mit-Zwei-T-Apps/Codefox';
+  const OFFICIAL = 'https://github.com/Mit-Zwei-T-Apps/Codefox-Lessons';
   const view = document.getElementById('view');
   const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem('codefox.' + key)) ?? fallback; } catch { return fallback; } };
   const save = (key, value) => { try { localStorage.setItem('codefox.' + key, JSON.stringify(value)); } catch { alert('Could not save: browser storage is full or blocked.'); } };
 
   let repos = load('repos', [{ url: OFFICIAL, enabled: true, official: true }]);
+  repos.filter(r => r.official).forEach(r => { r.url = OFFICIAL; });
   let cache = load('cache', {});            // url -> { catalog, files, versions }
   let days = load('days', {});              // date -> [lessonKey]
   let review = load('review', {});          // exerciseKey -> { due, step }
@@ -44,7 +45,7 @@
       if (!repo.enabled) continue;
       const data = cache[repo.url] || (repo.official ? window.BUNDLE : null);
       if (!data) continue;
-      for (const c of data.catalog.courses) list.push({ ...c, repo, data, key: `${repo.url}|${c.id}` });
+      for (const c of data.catalog.courses) list.push({ ...c, repo, data, key: `${repo.official ? 'official' : repo.url}|${c.id}` });
     }
     return list;
   }
