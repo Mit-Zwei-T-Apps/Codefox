@@ -1,6 +1,6 @@
 # 🦊 Codefox
 
-Free and open learning app for **Java**, **Minecraft plugins** and **websites**. For computers and browsers.
+Free learning app for **Java**, **Minecraft plugins** and **websites**. For computers and browsers.
 
 - Short lessons with quizzes, gaps, sorting and coding tasks. Code is checked and simulated, never executed.
 - Review of missed exercises, step-by-step hints, mistake explanations.
@@ -40,4 +40,5 @@ Other people can publish their own repository with a `catalog.json` and add it i
 
 ## License
 
-MIT
+[PolyForm Noncommercial 1.0.0](LICENSE): free to use, change and share for non-commercial purposes, with credit to **Matteo Mit Zwei T**. Selling or other commercial use is only allowed with written permission from Matteo Mit Zwei T (ask at https://github.com/Mit-Zwei-T-Apps).
+Projects you export from the app are yours, without any restrictions.

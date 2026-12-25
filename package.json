@@ -1,8 +1,8 @@
 {
   "name": "codefox",
   "version": "0.1.0",
-  "description": "Free, open learning app for Java, Minecraft plugins and websites",
-  "license": "MIT",
+  "description": "Free learning app for Java, Minecraft plugins and websites",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "scripts": {
     "start": "node server/server.js",
     "test": "node --test test/test.js",
