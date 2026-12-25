@@ -1,0 +1,21 @@
+{
+  "name": "codefox-desktop",
+  "productName": "Codefox",
+  "version": "0.1.0",
+  "description": "Codefox desktop app",
+  "author": "Matteo Mit Zwei T",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "node copy-app.js && electron .",
+    "dist": "node copy-app.js && electron-builder --publish never"
+  },
+  "devDependencies": { "electron": "latest", "electron-builder": "latest" },
+  "build": {
+    "appId": "com.mitzweitapps.codefox",
+    "files": ["main.js", "app/**"],
+    "win": { "target": "portable" },
+    "mac": { "target": "dmg", "category": "public.app-category.education", "identity": null },
+    "linux": { "target": "AppImage", "category": "Education" }
+  }
+}

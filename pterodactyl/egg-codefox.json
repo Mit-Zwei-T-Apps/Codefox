@@ -1,0 +1,82 @@
+{
+    "_comment": "Codefox egg",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-25T18:00:00+01:00",
+    "name": "Codefox",
+    "author": "codefox@example.com",
+    "description": "Codefox learning server: web app, lessons, optional accounts and streaks.",
+    "features": null,
+    "docker_images": {
+        "Node.js 22": "ghcr.io/pterodactyl/yolks:nodejs_22"
+    },
+    "file_denylist": [],
+    "startup": "if [ -d .git ] && [ \"{{AUTO_UPDATE}}\" = \"1\" ]; then git pull --ff-only || echo \"Update failed, starting the installed version\"; fi; node server/server.js",
+    "config": {
+        "files": "{}",
+        "startup": "{\"done\": \"Codefox server ready\"}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\nset -e\napt-get update && apt-get install -y git ca-certificates\nmkdir -p /mnt/server && cd /mnt/server\ngit config --global --add safe.directory /mnt/server\nif [ -d .git ]; then\n    git pull --ff-only\nelse\n    git clone --depth 1 --branch \"${BRANCH}\" \"${GIT_REPO}\" /tmp/codefox\n    cp -a /tmp/codefox/. /mnt/server/\nfi\necho \"Codefox installed.\"\n",
+            "container": "node:22-bookworm-slim",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Git repository",
+            "description": "Repository to install from",
+            "env_variable": "GIT_REPO",
+            "default_value": "https://github.com/Mit-Zwei-T-Apps/Codefox.git",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:200",
+            "field_type": "text"
+        },
+        {
+            "name": "Branch",
+            "description": "Git branch",
+            "env_variable": "BRANCH",
+            "default_value": "main",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:60",
+            "field_type": "text"
+        },
+        {
+            "name": "Auto update",
+            "description": "1 = git pull on every start",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|in:0,1",
+            "field_type": "text"
+        },
+        {
+            "name": "Login",
+            "description": "on = accounts and streaks, off = no accounts",
+            "env_variable": "AUTH",
+            "default_value": "on",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|in:on,off",
+            "field_type": "text"
+        },
+        {
+            "name": "Registration",
+            "description": "on = new accounts can be created",
+            "env_variable": "REGISTRATION",
+            "default_value": "on",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|in:on,off",
+            "field_type": "text"
+        }
+    ]
+}

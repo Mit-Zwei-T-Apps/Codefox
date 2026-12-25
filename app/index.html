@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src http: https:; object-src 'none'; base-uri 'none'">
+  <title>Codefox</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <button class="brand" data-go="home">🦊 Codefox</button>
+    <span id="stats"></span>
+    <nav>
+      <button data-go="home">Courses</button>
+      <button data-go="review">Review</button>
+      <button data-go="settings">Settings</button>
+    </nav>
+  </header>
+  <main id="view"></main>
+  <script src="bundle.js"></script>
+  <script src="core.js"></script>
+  <script src="export.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

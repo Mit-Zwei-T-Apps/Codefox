@@ -1,0 +1,87 @@
+{
+  "format": 1,
+  "name": "Codefox Official",
+  "courses": [
+    {
+      "id": "java",
+      "title": "Java",
+      "icon": "☕",
+      "description": "Learn Java from zero.",
+      "export": "java",
+      "lessons": [
+        {
+          "id": "01-hello",
+          "title": "Your first output",
+          "file": "java/01-hello.md",
+          "version": 1
+        },
+        {
+          "id": "02-variables",
+          "title": "Variables",
+          "file": "java/02-variables.md",
+          "version": 1
+        },
+        {
+          "id": "03-if",
+          "title": "Decisions with if",
+          "file": "java/03-if.md",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "id": "minecraft",
+      "title": "Java for Minecraft",
+      "icon": "⛏️",
+      "description": "Write your first Paper plugin.",
+      "export": "minecraft",
+      "lessons": [
+        {
+          "id": "01-message",
+          "title": "Talk to the player",
+          "file": "minecraft/01-message.md",
+          "version": 1
+        },
+        {
+          "id": "02-join",
+          "title": "React when someone joins",
+          "file": "minecraft/02-join.md",
+          "version": 1
+        },
+        {
+          "id": "03-command",
+          "title": "Your own command",
+          "file": "minecraft/03-command.md",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "title": "Websites",
+      "icon": "🌐",
+      "description": "HTML and CSS for your own pages.",
+      "export": "web",
+      "lessons": [
+        {
+          "id": "01-html",
+          "title": "Your first page",
+          "file": "web/01-html.md",
+          "version": 1
+        },
+        {
+          "id": "02-links",
+          "title": "Links and lists",
+          "file": "web/02-links.md",
+          "version": 1
+        },
+        {
+          "id": "03-css",
+          "title": "Colors with CSS",
+          "file": "web/03-css.md",
+          "version": 1
+        }
+      ]
+    }
+  ]
+}
