@@ -13,6 +13,7 @@
   let account = load('account', null);      // { server, name, token }
   let owner = load('owner', null);          // account the local progress belongs to
   let prefs = load('prefs', { weekly: false });
+  const inOrder = () => prefs.inOrder !== false;   // on unless switched off
   let syncNote = '';
   // In the browser the app is served by a Codefox server. The desktop app runs from a file.
   const isWeb = location.protocol.startsWith('http');
@@ -25,15 +26,16 @@
   function h(tag, props = {}, ...children) {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) k.startsWith('on') ? el.addEventListener(k.slice(2), v) : k in el && k !== 'list' ? el[k] = v : el.setAttribute(k, v);
-    el.append(...children.flat().filter(c => c !== null && c !== undefined && c !== false));
+    el.append(...children.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false));
     return el;
   }
   const locked = () => isWeb && webInfo?.auth !== false && !account;
   const show = (...nodes) => {
     const notice = isWeb && webInfo?.auth === false ? h('p', { className: 'card muted' }, 'Accounts are switched off on this server. Your progress is only saved in this browser and is lost if you clear the website data.') : null;
-    view.replaceChildren(...[notice, ...nodes.flat()].filter(Boolean));
+    view.replaceChildren(...[notice, ...nodes.flat(Infinity)].filter(Boolean));
     document.querySelector('nav').hidden = locked();
     header();
+    footer();
     window.scrollTo(0, 0);
   };
 
@@ -43,7 +45,8 @@
       p.startsWith('`') && p.endsWith('`') ? h('code', {}, p.slice(1, -1)) : p.startsWith('**') && p.endsWith('**') ? h('strong', {}, p.slice(2, -2)) : p);
     return text.split(/(^```\w*\n[\s\S]*?\n```$)/m).flatMap(block => {
       if (block.startsWith('```')) return [h('pre', {}, block.replace(/^```\w*\n|\n```$/g, ''))];
-      return block.split(/\n{2,}/).filter(b => b.trim()).map(b =>
+      return block.split(/\n{2,}|\n(?=#)|(?<=^#[^\n]*)\n/m).filter(b => b && b.trim()).map(b =>
+        /^#{1,3} /.test(b) ? h('h3', {}, b.replace(/^#+ /, '')) :
         b.startsWith('- ') ? h('ul', {}, b.split('\n').map(l => h('li', {}, inline(l.replace(/^- /, ''))))) : h('p', {}, inline(b)));
     });
   }
@@ -93,8 +96,13 @@
       h('h2', {}, `${c.icon || '📘'} ${c.title}`),
       h('p', {}, c.description || ''),
       h('p', { className: 'muted' }, 'From: ' + c.repo.url),
-      h('div', { className: 'options' }, c.lessons.map((l, i) => h('button', { onclick: () => lesson(c, l) },
-        `${done.has(`${c.key}|${l.id}`) ? '✅' : '▫️'}  ${i + 1}. ${l.title}`))),
+      h('div', { className: 'options' }, c.lessons.map((l, i) => {
+        // Open: finished before, or every earlier lesson of this course is finished.
+        const finished = done.has(`${c.key}|${l.id}`);
+        const locked = inOrder() && !finished && c.lessons.slice(0, i).some(p => !done.has(`${c.key}|${p.id}`));
+        return h('button', { onclick: () => lesson(c, l), disabled: locked, title: locked ? 'Finish the earlier lessons first' : '' },
+          `${finished ? '✅' : locked ? '🔒' : l.project ? '🛠️' : '▫️'}  ${i + 1}. ${l.title}`);
+      })),
       c.export ? h('button', { onclick: () => exportProject(c) }, '⬇ Export my project') : null)),
       courses().length ? null : h('p', {}, 'No courses. Enable a repository in the settings.'));
   }
@@ -226,6 +234,57 @@
     next();
   }
 
+  // Short reminders of all finished lessons.
+  function cheatsheet() {
+    const done = completed(), entries = [];
+    for (const c of courses()) for (const l of c.lessons) {
+      if (!done.has(`${c.key}|${l.id}`)) continue;
+      try {
+        const data = Core.parseLesson(c.data.files[l.file]);
+        if (data.cheat) entries.push({ text: `${c.title} ${data.title} ${data.cheat}`.toLowerCase(), node: h('div', { className: 'card' }, h('strong', {}, `${c.title}: ${data.title}`), markdown(data.cheat)) });
+      } catch { /* broken lesson */ }
+    }
+    const search = h('input', { type: 'text', placeholder: 'Search', 'aria-label': 'search cheat sheet', oninput: () => entries.forEach(e => { e.node.hidden = !e.text.includes(search.value.trim().toLowerCase()); }) });
+    show(h('h1', {}, 'Cheat sheet'), entries.length ? [h('div', { className: 'row' }, search), entries.map(e => e.node)] : h('p', {}, 'Finish a lesson and its short note appears here.'));
+  }
+
+  function accountBox() {
+    const current = h('input', { type: 'password', placeholder: 'Current password', autocomplete: 'current-password' });
+    const next = h('input', { type: 'password', placeholder: 'New password (8+ characters)', autocomplete: 'new-password' });
+    const msg = h('p', { className: 'muted' });
+    const run = async (path, body, done) => {
+      try { done(await call(account.server, path, body, account.token)); }
+      catch (error) { msg.textContent = error.message === 'Failed to fetch' ? 'Server not reachable.' : error.message; }
+    };
+    return [h('div', { className: 'row' }, current, next),
+      h('div', { className: 'row' },
+        h('button', { onclick: () => run('/api/password', { password: current.value, newPassword: next.value }, data => {
+          account.token = data.token; save('account', account); current.value = next.value = ''; msg.textContent = 'Password changed.';
+        }) }, 'Change password'),
+        h('button', { onclick: () => {
+          if (!confirm('Delete your account and all progress on the server? This cannot be undone.')) return;
+          run('/api/delete', { password: current.value }, () => {
+            clearProgress(); owner = null; save('owner', owner); account = null; save('account', null);
+            isWeb ? start() : settings();
+          });
+        } }, 'Delete account')),
+      msg];
+  }
+
+  // Privacy and legal pages are written by whoever runs the server.
+  async function page(name, title) {
+    try {
+      const data = await call(isWeb ? location.origin : account.server, '/api/page?name=' + name);
+      show(h('h1', {}, title), h('div', { className: 'card' }, markdown(data.text)), h('button', { onclick: () => locked() ? gate() : home() }, 'Back'));
+    } catch { show(h('p', { className: 'bad' }, 'This page is not available.')); }
+  }
+
+  function footer() {
+    const pages = webInfo?.pages || [];
+    document.getElementById('footer').replaceChildren(...[['privacy', 'Privacy'], ['imprint', 'Legal notice']]
+      .filter(([name]) => pages.includes(name)).map(([name, title]) => h('button', { onclick: () => page(name, title) }, title)));
+  }
+
   function exportProject(course) {
     const make = Exporter.templates[course.export];
     if (!make) return;
@@ -300,6 +359,7 @@
       serverBox = [h('p', {}, `Logged in as ${account.name} on ${account.server}. ${syncNote}`),
         h('div', { className: 'row' }, h('button', { onclick: async () => { await sync(); locked() ? start() : settings(); } }, 'Sync now'),
           h('button', { onclick: logout }, 'Log out')),
+        accountBox(),
         h('label', {}, h('input', { type: 'checkbox', checked: prefs.weekly, onchange: ev => { prefs.weekly = ev.target.checked; save('prefs', prefs); header(); } }), ' Weekly mode (3 days per week) instead of a daily streak')];
     } else if (isWeb) {
       serverBox = [h('p', { className: 'muted' }, 'Accounts are switched off on this server.')];
@@ -311,6 +371,8 @@
       h('div', { className: 'card' }, h('h2', {}, 'Lesson repositories'), repoRows, h('div', { className: 'row' }, repoUrl, h('button', { onclick: addRepo }, 'Add')),
         h('p', { className: 'muted' }, 'Only add repositories you trust.'),
         h('button', { onclick: async () => { status.textContent = 'Updating…'; let ok = 0; const on = repos.filter(r => r.enabled); for (const r of on) if (await updateRepo(r)) ok++; status.textContent = `${ok} of ${on.length} updated.`; } }, 'Update lessons'), status),
+      h('div', { className: 'card' }, h('h2', {}, 'Learning'),
+        h('label', {}, h('input', { type: 'checkbox', checked: inOrder(), onchange: ev => { prefs.inOrder = ev.target.checked; save('prefs', prefs); } }), ' Unlock lessons in order')),
       h('div', { className: 'card' }, h('h2', {}, 'Server'), serverBox),
       h('div', { className: 'card' }, h('h2', {}, 'Badges'), h('p', {}, badges().join(' · ') || 'None yet.')));
   }
@@ -367,11 +429,12 @@
       // A login for a different server does not count on this website.
       if (account && account.server !== location.origin) { account = null; save('account', null); }
     }
+    if (!isWeb && account) { try { webInfo = await call(account.server, '/api/info'); } catch { /* offline */ } }
     await sync();
     locked() ? gate() : home();
   }
 
-  const routes = { home, review: reviewView, settings };
+  const routes = { home, review: reviewView, cheatsheet, settings };
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => locked() ? gate() : routes[b.dataset.go]()));
   (async () => {
     await start();

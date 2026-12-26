@@ -1,8 +1,9 @@
 # 🦊 Codefox
 
-Free learning app for **Java**, **Minecraft plugins** and **websites**. For computers and browsers.
+Free learning app for **Java**, **Minecraft plugins**, **websites**, **Python** and **C++**. For computers and browsers.
 
 - Short lessons with quizzes, gaps, sorting and coding tasks. Code is checked and simulated, never executed.
+- Lessons unlock in order (can be switched off in the settings).
 - Review of missed exercises, step-by-step hints, mistake explanations.
 - Export your own project as a ZIP.
 - Works offline. Add your own lesson repositories.
@@ -22,7 +23,31 @@ Locally: `cd desktop && npm install && npm start`
 Open `http://localhost:8080`: the server also serves the web version for browsers. Settings (environment variables): `PORT`, `AUTH=on|off`, `REGISTRATION=on|off`, `DATA_DIR`.
 
 **Use HTTPS (for example with a reverse proxy) before other people create accounts**, otherwise passwords are sent unencrypted.
+Behind a reverse proxy, pass on the visitor address for fair login limits (nginx: `proxy_set_header X-Real-IP $remote_addr;`).
 User data is stored in `data/`. Back up this folder.
+
+### Console commands
+
+Type these into the server console (Pterodactyl: **Console**):
+
+    users            list all accounts
+    reset <name>     set a new random password
+    delete <name>    delete an account
+
+### Privacy page and legal notice
+
+If other people use your server, you are responsible for these pages. Codefox ships no ready text.
+Create `data/privacy.md` and `data/imprint.md` yourself (Pterodactyl: **Files → data**). Links appear at the bottom of the website.
+The `data/` folder is not part of the repository and updates never touch it.
+
+<!-- Points to cover in your privacy.md (check what applies to you, this is not legal advice):
+     - who runs the server and how to contact them
+     - stored on the server: user name, password hash, login tokens, days with finished lessons
+     - visitor IP addresses: kept briefly in memory to limit login attempts; your proxy or host may log them
+     - stored in the browser (localStorage): progress and login
+     - lessons are downloaded from GitHub, so GitHub sees the visitor's IP address
+     - how to delete an account (Settings -> Delete account) and how to ask for data
+     imprint.md: name and contact details as your country requires -->
 
 ### Pterodactyl
 

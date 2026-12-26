@@ -33,6 +33,40 @@ test('accounts and sync', async t => {
   assert.equal((await fetch(base + '/')).status, 200);
 });
 
+test('login limit is per name, not for everyone behind one proxy', async t => {
+  const { server, post } = await start({ auth: true });
+  t.after(() => server.close());
+  for (let i = 0; i < 10; i++) assert.equal((await post('/api/login', { name: 'alice', password: 'wrongpass' })).status, 401);
+  assert.equal((await post('/api/login', { name: 'alice', password: 'wrongpass' })).status, 429);
+  assert.equal((await post('/api/register', { name: 'bob', password: 'secret123' })).status, 200);
+});
+
+test('password change, console reset, delete and own pages', async t => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-'));
+  const { server, base, post } = await start({ auth: true, dataDir });
+  t.after(() => server.close());
+  const { token } = await post('/api/register', { name: 'kit', password: 'secret123' });
+  assert.equal((await post('/api/password', { password: 'wrongpass', newPassword: 'another123' }, token)).status, 403);
+  const changed = await post('/api/password', { password: 'secret123', newPassword: 'another123' }, token);
+  assert.equal(changed.status, 200);
+  assert.equal((await post('/api/sync', { days: {} }, token)).status, 401);
+  const temp = (await server.command('reset Kit')).match(/: (\S+) /)[1];
+  const login = await post('/api/login', { name: 'kit', password: temp });
+  assert.equal(login.status, 200);
+  assert.equal((await post('/api/delete', { password: temp }, login.token)).status, 200);
+  assert.equal(await server.command('users'), 'No accounts yet.');
+  assert.deepEqual((await (await fetch(base + '/api/info')).json()).pages, []);
+  assert.equal((await fetch(base + '/api/page?name=users')).status, 404);
+  fs.writeFileSync(path.join(dataDir, 'privacy.md'), '# Privacy');
+  assert.deepEqual((await (await fetch(base + '/api/info')).json()).pages, ['privacy']);
+  assert.equal((await (await fetch(base + '/api/page?name=privacy')).json()).text, '# Privacy');
+});
+
+test('python mistakes are explained', () => {
+  assert.match(Core.commonMistake('if x > 1\n    print("a")', 'python'), /colon/);
+  assert.equal(Core.commonMistake("print(7 // 2)  # ok", 'python'), null);
+});
+
 test('login can be switched off', async t => {
   const { server, post } = await start({ auth: false });
   t.after(() => server.close());

@@ -8,8 +8,10 @@
       exercises.push({ type, ...JSON.parse(body) });
       return '';
     });
+    let cheat = '';
+    const rest = text.replace(/^```cheat\n([\s\S]*?)\n```$/m, (_, c) => { cheat = c; return ''; });
     const title = (text.match(/^# (.+)$/m) || [])[1] || 'Lesson';
-    return { title, body: text.replace(/^# .+$/m, '').trim(), exercises };
+    return { title, cheat, body: rest.replace(/^# .+$/m, '').trim(), exercises };
   }
 
   function validateExercise(e) {
@@ -24,8 +26,11 @@
   // Explains common mistakes before the lesson-specific checks run.
   function commonMistake(code, lang) {
     if (!code.trim()) return 'Type your code first.';
-    const bare = code.replace(/"(?:[^"\\\n]|\\.)*"/g, '""').replace(/\/\/.*$/gm, '');
     if (lang === 'html') return null;
+    const python = lang === 'python';
+    const bare = python
+      ? code.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, '""').replace(/#.*$/gm, '')
+      : code.replace(/"(?:[^"\\\n]|\\.)*"/g, '""').replace(/\/\/.*$/gm, '');
     if ((bare.match(/"/g) || []).length % 2) return 'A double quote " is missing.';
     for (const [open, close] of [['(', ')'], ['{', '}']]) {
       const diff = bare.split(open).length - bare.split(close).length;
@@ -33,6 +38,10 @@
       if (diff < 0) return `There is one ${close} too many.`;
     }
     const lines = bare.split('\n').map(l => l.trim());
+    if (python) {
+      const i = lines.findIndex(l => /^(if|elif|else|for|while|def)\b/.test(l) && !/:/.test(l));
+      return i < 0 ? null : `A colon : is missing in line ${i + 1}.`;
+    }
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i];
       const statement = /^(System\.|player\.|sender\.|return\b|(String|int|boolean|double|Player)\s+\w+\s*=)/.test(l);
@@ -45,7 +54,8 @@
   function checkCode(exercise, code) {
     const mistake = commonMistake(code, exercise.lang);
     if (mistake) return { ok: false, message: mistake };
-    const source = exercise.lang === 'html' ? code.replace(/<!--[\s\S]*?-->/g, '') : code.replace(/("(?:[^"\\\n]|\\.)*")|\/\/.*$|\/\*[\s\S]*?\*\//gm, (_, s) => s || '');
+    const source = exercise.lang === 'html' ? code.replace(/<!--[\s\S]*?-->/g, '') :
+      exercise.lang === 'python' ? code.replace(/\r/g, '').replace(/("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|#.*$/gm, (_, s) => s || '') : code.replace(/("(?:[^"\\\n]|\\.)*")|\/\/.*$|\/\*[\s\S]*?\*\//gm, (_, s) => s || '');
     const captures = {};
     for (const check of exercise.checks) {
       const match = source.match(new RegExp(check.pattern));

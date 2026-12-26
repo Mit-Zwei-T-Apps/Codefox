@@ -129,6 +129,31 @@ jobs:
     };
   }
 
+  function python(v) {
+    return {
+      'README.md': '# My Python project\n\nRun it with Python 3:\n\n    python main.py\n',
+      'main.py': `name = "${javaText(v.name ?? 'Alex')}"
+print("${javaText(v.greeting ?? 'Hello, Codefox!')}")
+print("My name is " + name)
+`
+    };
+  }
+
+  function cpp(v) {
+    return {
+      'README.md': '# My C++ project\n\nBuild and run it:\n\n    g++ -std=c++17 main.cpp -o app\n    ./app\n',
+      'main.cpp': `#include <iostream>
+#include <string>
+
+int main() {
+    std::string name = "${javaText(v.name ?? 'Alex')}";
+    std::cout << "${javaText(v.greeting ?? 'Hello, Codefox!')}" << std::endl;
+    std::cout << "My name is " << name << std::endl;
+}
+`
+    };
+  }
+
   // Minimal ZIP writer (stored, no compression).
   const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
   const crc32 = bytes => { let c = 0xffffffff; for (const b of bytes) c = table[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
@@ -150,6 +175,6 @@ jobs:
     return result;
   }
 
-  const api = { templates: { java, minecraft, web }, zip };
+  const api = { templates: { java, minecraft, web, python, cpp }, zip };
   if (typeof module !== 'undefined') module.exports = api; else root.Exporter = api;
 })(this);
